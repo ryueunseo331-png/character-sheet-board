@@ -1,0 +1,797 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --paper: #EEF2F1;
+  --board: #E4E9E7;
+  --ink: #1B1F23;
+  --ink-soft: #565F66;
+  --line-blue: #4A90A4;
+  --line-blue-soft: #A9CBD4;
+  --marker-red: #C94A3D;
+  --panel: #FFFFFF;
+  --border: #C7D0CE;
+}
+
+* { box-sizing: border-box; }
+
+.cs-app {
+  font-family: 'Noto Sans KR', sans-serif;
+  color: var(--ink);
+  background: var(--panel);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.cs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px dashed var(--border);
+  flex-wrap: wrap;
+}
+
+.cs-brand { display: flex; flex-direction: column; }
+.cs-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--line-blue);
+  text-transform: uppercase;
+  margin: 0 0 2px;
+}
+.cs-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; margin: 0; }
+
+.cs-toolbar-right { display: flex; align-items: center; gap: 8px; }
+
+.cs-btn {
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+.cs-btn:hover { border-color: var(--line-blue); color: var(--line-blue); }
+.cs-btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.cs-btn.primary:hover { background: var(--line-blue); border-color: var(--line-blue); color: #fff; }
+
+.cs-zoom { display: flex; align-items: center; gap: 4px; }
+.cs-zoombtn {
+  width: 26px; height: 26px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1;
+}
+.cs-zoombtn:hover { border-color: var(--line-blue); color: var(--line-blue); }
+.cs-zoompct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-soft);
+  min-width: 38px;
+  text-align: center;
+}
+
+.cs-viewport {
+  height: 560px;
+  overflow: auto;
+  position: relative;
+  background-color: var(--board);
+  background-image: radial-gradient(circle, var(--line-blue-soft) 1px, transparent 1px);
+  background-size: 22px 22px;
+  cursor: grab;
+}
+.cs-viewport.dragging { cursor: grabbing; }
+
+.cs-canvas {
+  transform-origin: 0 0;
+  padding: 26px;
+  width: max-content;
+  min-width: 100%;
+}
+
+.cs-empty {
+  height: 508px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--ink-soft);
+}
+.cs-empty-title { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px; color: var(--ink); margin: 10px 0 6px; }
+.cs-empty-sub { font-size: 13px; max-width: 260px; line-height: 1.6; }
+
+.cs-movie {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.cs-movie-del {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-soft);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  cursor: pointer;
+  opacity: 0;
+}
+.cs-movie:hover .cs-movie-del { opacity: 1; }
+.cs-movie-del:hover { color: var(--marker-red); border-color: var(--marker-red); }
+
+.cs-poster-col { width: 128px; flex-shrink: 0; }
+.cs-poster-frame {
+  width: 128px;
+  height: 178px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--paper);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.cs-poster-frame img { width: 100%; height: 100%; object-fit: cover; }
+.cs-poster-empty { font-size: 11px; color: var(--ink-soft); text-align: center; padding: 8px; line-height: 1.5; }
+.cs-poster-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  color: var(--marker-red);
+  background: rgba(255,255,255,0.85);
+  border: 1px solid var(--marker-red);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+.cs-poster-title {
+  margin-top: 8px;
+  width: 100%;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  border: none;
+  border-bottom: 1px dashed transparent;
+  background: transparent;
+  color: var(--ink);
+  padding: 2px 0;
+  outline: none;
+}
+.cs-poster-title::placeholder { color: #ADB6B2; font-weight: 500; }
+.cs-poster-title:focus { border-bottom: 1px dashed var(--line-blue); }
+
+.cs-poster-url {
+  margin-top: 4px;
+  width: 100%;
+  padding: 5px 6px;
+  font-size: 10.5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--ink);
+  background: var(--panel);
+}
+.cs-poster-url:focus { outline: none; border-color: var(--line-blue); }
+
+.cs-char-row {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-content: flex-start;
+  min-width: 220px;
+}
+
+.cs-char-card {
+  width: 92px;
+  cursor: pointer;
+  position: relative;
+}
+.cs-char-thumb {
+  width: 92px;
+  height: 122px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--paper);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cs-char-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.cs-char-thumb-empty { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--ink-soft); }
+.cs-char-card:hover .cs-char-thumb { border-color: var(--line-blue); }
+.cs-char-name {
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-char-name.empty { color: var(--ink-soft); font-style: italic; }
+
+.cs-char-add {
+  width: 92px;
+  height: 122px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-size: 20px;
+  background: transparent;
+}
+.cs-char-add:hover { border-color: var(--line-blue); color: var(--line-blue); }
+
+.cs-modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(27, 31, 35, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 1000;
+}
+
+.cs-modal {
+  background: var(--panel);
+  border-radius: 6px;
+  width: 100%;
+  max-width: 640px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 22px 24px 24px;
+  position: relative;
+}
+
+.cs-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 5px;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.cs-modal-close:hover { color: var(--marker-red); border-color: var(--marker-red); }
+
+.cs-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  padding-right: 30px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.cs-name-input {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  border: none;
+  border-bottom: 1px dashed transparent;
+  background: transparent;
+  color: var(--ink);
+  width: 100%;
+  padding: 2px 0;
+  outline: none;
+}
+.cs-name-input::placeholder { color: #ADB6B2; font-weight: 500; }
+.cs-name-input:focus { border-bottom: 1px dashed var(--line-blue); }
+
+.cs-stamp {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--marker-red);
+  border: 1px solid var(--marker-red);
+  border-radius: 3px;
+  padding: 3px 7px;
+  transform: rotate(3deg);
+  flex-shrink: 0;
+  white-space: nowrap;
+  margin-top: 4px;
+}
+
+.cs-modal-movie {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--line-blue);
+  margin: -10px 0 16px;
+}
+
+.cs-grid { display: grid; grid-template-columns: 190px 1fr; gap: 20px; }
+@media (max-width: 560px) { .cs-grid { grid-template-columns: 1fr; } }
+
+.cs-frame {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  aspect-ratio: 3/4;
+  background: #F3F5F4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.cs-frame img { width: 100%; height: 100%; object-fit: cover; }
+.cs-frame-empty { color: var(--ink-soft); font-size: 12px; text-align: center; padding: 10px; line-height: 1.6; }
+
+.cs-imgurl {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 8px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--ink);
+  background: var(--panel);
+}
+.cs-imgurl:focus { outline: none; border-color: var(--line-blue); }
+
+.cs-kw-wrap { margin-top: 10px; }
+.cs-kw-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+  margin: 0 0 6px;
+}
+a.cs-kw, span.cs-kw {
+  display: block;
+  background: var(--paper);
+  border: 1px solid var(--line-blue-soft);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--line-blue);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+a.cs-kw:hover { background: var(--line-blue); color: #fff; border-color: var(--line-blue); }
+.cs-kw-disabled {
+  color: var(--ink-soft) !important;
+  border-color: var(--border) !important;
+  background: var(--paper) !important;
+  cursor: default;
+}
+
+.cs-field-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--line-blue);
+  display: block;
+  margin: 0 0 5px;
+}
+
+.cs-textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 9px 10px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink);
+  resize: vertical;
+  background: var(--panel);
+}
+.cs-textarea:focus { outline: none; border-color: var(--line-blue); }
+
+.cs-freeform { min-height: 68px; margin-bottom: 8px; }
+
+.cs-aibtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--ink);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cs-aibtn:hover { background: var(--line-blue); }
+.cs-aibtn:disabled { background: #B4B8B6; cursor: default; }
+
+.cs-status { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); margin-left: 4px; }
+.cs-status.err { color: var(--marker-red); }
+
+.cs-airow { margin-bottom: 18px; }
+.cs-field { margin-bottom: 16px; }
+.cs-field:last-child { margin-bottom: 0; }
+
+.cs-modal-del {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+.cs-delbtn {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  color: var(--marker-red);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.cs-delbtn:hover { text-decoration: underline; }
+</style>
+
+<div class="cs-app">
+  <div class="cs-toolbar">
+    <div class="cs-brand">
+      <p class="cs-eyebrow">character sheet board</p>
+      <p class="cs-title">캐릭터 분석 보드</p>
+    </div>
+    <div class="cs-toolbar-right">
+      <div class="cs-zoom">
+        <button class="cs-zoombtn" id="csZoomOut">-</button>
+        <span class="cs-zoompct" id="csZoomPct">100%</span>
+        <button class="cs-zoombtn" id="csZoomIn">+</button>
+      </div>
+      <button class="cs-btn primary" id="csAddMovie">+ 영화 추가</button>
+    </div>
+  </div>
+  <div class="cs-viewport" id="csViewport">
+    <div class="cs-canvas" id="csCanvas"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var STORAGE_KEY = 'ryoo-character-sheet-board';
+  var state = { movies: [], activeMovieId: null, activeCharId: null, loaded: false, zoom: 1 };
+
+  function imageSearchUrl(query) {
+    return 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(query);
+  }
+  var saveTimer = null;
+
+  function uid(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag);
+    attrs = attrs || {};
+    for (var k in attrs) {
+      if (k === 'class') e.className = attrs[k];
+      else if (k === 'text') e.textContent = attrs[k];
+      else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function(c) { if (c) e.appendChild(c); });
+    return e;
+  }
+
+  async function loadData() {
+    try {
+      var res = await window.storage.get(STORAGE_KEY);
+      var data = res ? JSON.parse(res.value) : { movies: [] };
+      state.movies = data.movies || [];
+    } catch (e) {
+      state.movies = [];
+    }
+    state.loaded = true;
+    render();
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async function() {
+      try {
+        await window.storage.set(STORAGE_KEY, JSON.stringify({ movies: state.movies }));
+      } catch (e) {}
+    }, 500);
+  }
+
+  function findMovie(id) {
+    for (var i = 0; i < state.movies.length; i++) if (state.movies[i].id === id) return state.movies[i];
+    return null;
+  }
+  function findChar(movieId, charId) {
+    var m = findMovie(movieId);
+    if (!m) return null;
+    for (var i = 0; i < m.characters.length; i++) if (m.characters[i].id === charId) return m.characters[i];
+    return null;
+  }
+
+  function addMovie() {
+    var m = { id: uid('m'), title: '', posterUrl: '', characters: [] };
+    state.movies.unshift(m);
+    scheduleSave();
+    render();
+  }
+
+  function deleteMovie(id) {
+    var m = findMovie(id);
+    if (!confirm((m && m.title ? m.title : '이 영화') + '와 소속 캐릭터를 모두 삭제할까요?')) return;
+    state.movies = state.movies.filter(function(x) { return x.id !== id; });
+    scheduleSave();
+    render();
+  }
+
+  function addCharacter(movieId) {
+    var m = findMovie(movieId);
+    if (!m) return;
+    var c = { id: uid('c'), name: '', freeform: '', appearance: '', personality: '', background: '', imageUrl: '', keywords: [] };
+    m.characters.push(c);
+    state.activeMovieId = movieId;
+    state.activeCharId = c.id;
+    scheduleSave();
+    render();
+  }
+
+  function deleteCharacter(movieId, charId) {
+    var m = findMovie(movieId);
+    if (!m) return;
+    m.characters = m.characters.filter(function(c) { return c.id !== charId; });
+    scheduleSave();
+    closeModal();
+    render();
+  }
+
+  function openModal(movieId, charId) {
+    state.activeMovieId = movieId;
+    state.activeCharId = charId;
+    render();
+  }
+  function closeModal() {
+    state.activeMovieId = null;
+    state.activeCharId = null;
+    render();
+  }
+
+  function applyZoom() {
+    document.getElementById('csCanvas').style.transform = 'scale(' + state.zoom + ')';
+    document.getElementById('csZoomPct').textContent = Math.round(state.zoom * 100) + '%';
+  }
+
+  function renderMovieBlock(m) {
+    var del = el('button', {
+      class: 'cs-movie-del', text: '삭제',
+      onclick: function(ev) { ev.stopPropagation(); deleteMovie(m.id); }
+    });
+
+    var posterFrame = el('div', { class: 'cs-poster-frame' }, []);
+    if (m.posterUrl) {
+      var img = el('img', { src: m.posterUrl, alt: m.title || 'poster' });
+      img.onerror = function() { posterFrame.innerHTML = ''; posterFrame.appendChild(el('div', { class: 'cs-poster-empty', text: '이미지를 불러올 수 없어요' })); };
+      posterFrame.appendChild(img);
+    } else {
+      posterFrame.appendChild(el('div', { class: 'cs-poster-empty', text: '포스터 URL을\\n아래에 붙여넣기' }));
+    }
+    posterFrame.appendChild(el('span', { class: 'cs-poster-tag', text: 'FILM' }));
+
+    var titleInput = el('input', { class: 'cs-poster-title', type: 'text', placeholder: '영화 제목', value: m.title });
+    titleInput.addEventListener('input', function() { m.title = titleInput.value; scheduleSave(); });
+    titleInput.addEventListener('blur', render);
+
+    var urlInput = el('input', { class: 'cs-poster-url', type: 'text', placeholder: '포스터 이미지 URL', value: m.posterUrl });
+    urlInput.addEventListener('input', function() { m.posterUrl = urlInput.value; scheduleSave(); });
+    urlInput.addEventListener('blur', render);
+
+    var posterCol = el('div', { class: 'cs-poster-col' }, [posterFrame, titleInput, urlInput]);
+
+    var charRow = el('div', { class: 'cs-char-row' });
+    m.characters.forEach(function(c) {
+      var thumb = el('div', { class: 'cs-char-thumb' }, []);
+      if (c.imageUrl) {
+        thumb.appendChild(el('img', { src: c.imageUrl, alt: c.name || 'character' }));
+      } else {
+        thumb.appendChild(el('div', { class: 'cs-char-thumb-empty', text: '이미지 없음' }));
+      }
+      var nameLine = el('div', { class: 'cs-char-name' + (c.name ? '' : ' empty'), text: c.name || '이름 없음' });
+      var card = el('div', {
+        class: 'cs-char-card',
+        onclick: function() { openModal(m.id, c.id); }
+      }, [thumb, nameLine]);
+      charRow.appendChild(card);
+    });
+    var addCard = el('div', {
+      class: 'cs-char-add', text: '+',
+      onclick: function() { addCharacter(m.id); }
+    });
+    charRow.appendChild(addCard);
+
+    return el('div', { class: 'cs-movie' }, [del, posterCol, charRow]);
+  }
+
+  function renderModal() {
+    var existing = document.getElementById('csModalBg');
+    if (existing) existing.remove();
+    if (!state.activeMovieId || !state.activeCharId) return;
+
+    var m = findMovie(state.activeMovieId);
+    var c = findChar(state.activeMovieId, state.activeCharId);
+    if (!m || !c) return;
+
+    var idx = m.characters.findIndex(function(x) { return x.id === c.id; });
+
+    function buildQuery() {
+      var parts = [];
+      if (nameInput.value.trim()) parts.push(nameInput.value.trim());
+      if (m.title) parts.push(m.title);
+      parts.push('character');
+      return parts.join(' ');
+    }
+
+    var nameInput = el('input', { class: 'cs-name-input', type: 'text', placeholder: '캐릭터 이름', value: c.name });
+    nameInput.addEventListener('input', function() {
+      c.name = nameInput.value;
+      scheduleSave();
+      var link = document.getElementById('csImgSearchLink');
+      if (link) {
+        if (nameInput.value.trim()) {
+          link.href = imageSearchUrl(buildQuery());
+          link.textContent = '"' + buildQuery() + '" 이미지 검색';
+          link.classList.remove('cs-kw-disabled');
+        } else {
+          link.removeAttribute('href');
+          link.textContent = '이름을 입력하면 검색 링크가 생겨요';
+          link.classList.add('cs-kw-disabled');
+        }
+      }
+    });
+
+    var head = el('div', { class: 'cs-modal-head' }, [
+      nameInput,
+      el('div', { class: 'cs-stamp', text: 'No. ' + String(idx + 1).padStart(2, '0') })
+    ]);
+
+    var movieLabel = el('div', { class: 'cs-modal-movie', text: (m.title || '제목 없는 영화') + ' 소속' });
+
+    var grid = el('div', { class: 'cs-grid' });
+
+    var frame = el('div', { class: 'cs-frame' }, []);
+    if (c.imageUrl) {
+      var img = el('img', { src: c.imageUrl, alt: c.name || 'character image' });
+      img.onerror = function() { frame.innerHTML = ''; frame.appendChild(el('div', { class: 'cs-frame-empty', text: '이미지를 불러올 수 없어요.\\nURL을 확인해 주세요.' })); };
+      frame.appendChild(img);
+    } else {
+      frame.appendChild(el('div', { class: 'cs-frame-empty', text: '이름을 적고 아래\\n검색 링크를 눌러보세요' }));
+    }
+
+    var imgUrlInput = el('input', { class: 'cs-imgurl', type: 'text', placeholder: '찾은 이미지 URL을 붙여넣기', value: c.imageUrl });
+    imgUrlInput.addEventListener('input', function() { c.imageUrl = imgUrlInput.value; scheduleSave(); });
+    imgUrlInput.addEventListener('blur', function() { renderModal(); render(); });
+
+    var left = el('div', {}, [frame, imgUrlInput]);
+
+    var kwWrap = el('div', { class: 'cs-kw-wrap' }, [el('p', { class: 'cs-kw-label', text: '빠른 이미지 검색' })]);
+    var searchLink = c.name.trim()
+      ? el('a', { id: 'csImgSearchLink', class: 'cs-kw', href: imageSearchUrl(buildQuery()), target: '_blank', rel: 'noopener', text: '"' + buildQuery() + '" 이미지 검색' })
+      : el('span', { id: 'csImgSearchLink', class: 'cs-kw cs-kw-disabled', text: '이름을 입력하면 검색 링크가 생겨요' });
+    kwWrap.appendChild(searchLink);
+    left.appendChild(kwWrap);
+    grid.appendChild(left);
+
+    var right = el('div', {});
+
+    var memoLabel = el('span', { class: 'cs-field-label', text: '메모' });
+    var freeformArea = el('textarea', { class: 'cs-textarea cs-freeform', placeholder: '캐릭터에 대해 떠오르는 대로 자유롭게 적어두는 공간이에요.' });
+    freeformArea.value = c.freeform;
+    freeformArea.addEventListener('input', function() { c.freeform = freeformArea.value; scheduleSave(); });
+    right.appendChild(memoLabel);
+    right.appendChild(freeformArea);
+
+    function makeField(labelText, field, placeholder) {
+      var label = el('span', { class: 'cs-field-label', text: labelText });
+      var ta = el('textarea', { class: 'cs-textarea', placeholder: placeholder });
+      ta.style.minHeight = '60px';
+      ta.value = c[field];
+      ta.addEventListener('input', function() { c[field] = ta.value; scheduleSave(); });
+      return el('div', { class: 'cs-field' }, [label, ta]);
+    }
+    right.appendChild(makeField('외모', 'appearance', '직접 입력하세요'));
+    right.appendChild(makeField('성격', 'personality', '직접 입력하세요'));
+    right.appendChild(makeField('배경', 'background', '직접 입력하세요'));
+
+    grid.appendChild(right);
+
+    var delWrap = el('div', { class: 'cs-modal-del' }, [
+      el('button', { class: 'cs-delbtn', text: '이 캐릭터 삭제', onclick: function() { deleteCharacter(m.id, c.id); } })
+    ]);
+
+    var closeBtn = el('button', { class: 'cs-modal-close', text: '\\u2715', onclick: closeModal });
+
+    var modal = el('div', { class: 'cs-modal' }, [closeBtn, head, movieLabel, grid, delWrap]);
+    var bg = el('div', { class: 'cs-modal-bg', id: 'csModalBg', onclick: function(ev) { if (ev.target === bg) closeModal(); } }, [modal]);
+    document.body.appendChild(bg);
+  }
+
+  function render() {
+    var canvas = document.getElementById('csCanvas');
+    if (!state.loaded) {
+      canvas.innerHTML = '<div class="cs-empty"><div class="cs-empty-sub">불러오는 중...</div></div>';
+      return;
+    }
+    canvas.innerHTML = '';
+    if (!state.movies.length) {
+      canvas.appendChild(el('div', { class: 'cs-empty' }, [
+        el('div', { class: 'cs-empty-title', text: '영화를 추가해서 시작하세요' }),
+        el('div', { class: 'cs-empty-sub', text: '+ 영화 추가를 누르면 포스터 자리가 생기고, 그 옆에 캐릭터를 하나씩 추가할 수 있어요. 확대·축소로 전체를 한눈에 볼 수 있어요.' })
+      ]));
+    } else {
+      state.movies.forEach(function(m) { canvas.appendChild(renderMovieBlock(m)); });
+    }
+    applyZoom();
+    renderModal();
+  }
+
+  document.getElementById('csAddMovie').addEventListener('click', addMovie);
+  document.getElementById('csZoomIn').addEventListener('click', function() {
+    state.zoom = Math.min(1.5, Math.round((state.zoom + 0.1) * 10) / 10);
+    applyZoom();
+  });
+  document.getElementById('csZoomOut').addEventListener('click', function() {
+    state.zoom = Math.max(0.5, Math.round((state.zoom - 0.1) * 10) / 10);
+    applyZoom();
+  });
+
+  var viewport = document.getElementById('csViewport');
+  var isPanning = false, panStartX = 0, panStartY = 0, scrollStartX = 0, scrollStartY = 0;
+  viewport.addEventListener('mousedown', function(ev) {
+    if (ev.target !== viewport && ev.target.id !== 'csCanvas') return;
+    isPanning = true;
+    viewport.classList.add('dragging');
+    panStartX = ev.clientX;
+    panStartY = ev.clientY;
+    scrollStartX = viewport.scrollLeft;
+    scrollStartY = viewport.scrollTop;
+  });
+  window.addEventListener('mousemove', function(ev) {
+    if (!isPanning) return;
+    viewport.scrollLeft = scrollStartX - (ev.clientX - panStartX);
+    viewport.scrollTop = scrollStartY - (ev.clientY - panStartY);
+  });
+  window.addEventListener('mouseup', function() {
+    isPanning = false;
+    viewport.classList.remove('dragging');
+  });
+
+  loadData();
+})();
+</script>
